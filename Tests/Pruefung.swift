@@ -24,6 +24,12 @@ enum Pruefung {
         pruefe(DDC.schritt(0, lauter: true, 100) == 1 && DDC.schritt(19, lauter: true, 100) == 20, "leise: eine Stufe")
         pruefe(DDC.schritt(50, lauter: true, 100) == 55 && DDC.schritt(98, lauter: true, 100) == 100, "laut: ein Zehntel, oben begrenzt")
         pruefe(DDC.schritt(1, lauter: false, 100) == 0 && DDC.schritt(0, lauter: false, 100) == 0, "unten begrenzt")
+
+        pruefe(Drehung.winkel(0) == -135 && Drehung.winkel(0.5) == 0 && Drehung.winkel(2) == 135, "Wert in Winkel")
+        pruefe(Drehung.wert(0) == 0.5 && Drehung.wert(170) == 1 && Drehung.wert(-170) == 0, "Skala, Lücke unten")
+        pruefe(Drehung.winkel(x: 20, y: 0) == 90 && Drehung.winkel(x: 0, y: -20) == 0 && Drehung.winkel(x: 1, y: 1) == nil, "Punkt in Winkel")
+        pruefe(Drehung.weg(von: 170, nach: -170) == 20 && Drehung.weg(von: -170, nach: 170) == -20, "über die Unterseite")
+        pruefe(Drehung.bild(0) == 0 && Drehung.bild(0.75) == 1 && Drehung.bild(-0.75) == 9 && Drehung.bild(7.5) == 0, "Bild je Rille")
         print("Prüfung bestanden.")
     }
 

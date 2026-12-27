@@ -36,16 +36,33 @@ struct Panel: View {
                     Text(modell.gesucht ? "Kein Bildschirm" : "Suche …").font(Stil.schrift(13)).foregroundStyle(Stil.grau)
                 }
                 ForEach(modell.anzeigen) { a in
-                    VStack(alignment: .leading, spacing: 8) {
-                        kopf { Text(a.name).foregroundStyle(Stil.tinte) } wert: { prozent(a.hell) }
-                        Balken(wert: a.hell, titel: "Helligkeit \(a.name)") { modell.setzeHell(a.id, $0) }
+                    HStack(spacing: 16) {
+                        Knopf(wert: a.hell, titel: "Helligkeit \(a.name)") { modell.setzeHell(a.id, $0) }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(a.name).font(Stil.schrift(13)).foregroundStyle(Stil.tinte).lineLimit(1)
+                            zahl(a.hell)
+                        }
                     }
                 }
             }
 
             abschnitt("Ton") {
-                geraet(.ausgabe, symbol: "speaker.wave.2", stummSymbol: "speaker.slash")
-                geraet(.eingabe, symbol: "mic", stummSymbol: "mic.slash")
+                if let laut = modell.laut[.ausgabe] {
+                    HStack(spacing: 16) {
+                        Knopf(wert: laut, titel: "Lautstärke", leise: modell.stumm[.ausgabe] == true) { modell.setzeLaut(.ausgabe, $0) }
+                        VStack(alignment: .leading, spacing: 4) {
+                            wahl(.ausgabe).font(Stil.schrift(13))
+                            HStack {
+                                zahl(laut, leise: modell.stumm[.ausgabe] == true)
+                                Spacer(minLength: 8)
+                                stummKnopf(.ausgabe)
+                            }
+                        }
+                    }
+                } else {
+                    geraet(.ausgabe)
+                }
+                geraet(.eingabe)
             }
 
             if !modell.tastenFrei {
@@ -98,53 +115,62 @@ struct Panel: View {
         .font(Stil.schrift(13))
     }
 
-    private func geraet(_ r: Richtung, symbol: String, stummSymbol: String) -> some View {
+    private func zahl(_ w: Double, leise: Bool = false) -> some View {
+        Text(prozent(w)).font(Stil.schrift(28)).monospacedDigit().foregroundStyle(leise ? Stil.grau : Stil.tinte)
+    }
+
+    private func wahl(_ r: Richtung) -> some View {
         let liste = modell.geraete[r] ?? []
         let id = modell.gewaehlt[r]
-        let laut = modell.laut[r]
-        let stumm = modell.stumm[r]
-        return VStack(alignment: .leading, spacing: 8) {
-            kopf {
-                Menu {
-                    ForEach(liste) { g in
-                        Button { modell.waehle(r, g.id) } label: {
-                            if g.id == id { Label(g.name, systemImage: "checkmark") } else { Text(g.name) }
-                        }
-                    }
-                } label: {
-                    HStack(spacing: 6) {
-                        Text(liste.first { $0.id == id }?.name ?? "Kein Gerät").lineLimit(1)
-                        Image(systemName: "chevron.down").font(.system(size: 9, weight: .medium))
-                    }
-                    .foregroundStyle(Stil.tinte)
+        return Menu {
+            ForEach(liste) { g in
+                Button { modell.waehle(r, g.id) } label: {
+                    if g.id == id { Label(g.name, systemImage: "checkmark") } else { Text(g.name) }
                 }
-                .menuStyle(.button)
-                .buttonStyle(.plain)
-                .menuIndicator(.hidden)
-                .accessibilityLabel(r == .ausgabe ? "Ausgabe" : "Eingabe")
-            } wert: { laut.map(prozent) ?? "–" }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(liste.first { $0.id == id }?.name ?? "Kein Gerät").lineLimit(1)
+                Image(systemName: "chevron.down").font(.system(size: 9, weight: .medium))
+            }
+            .foregroundStyle(Stil.tinte)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .accessibilityLabel(r == .ausgabe ? "Ausgabe" : "Eingabe")
+    }
 
+    @ViewBuilder private func stummKnopf(_ r: Richtung) -> some View {
+        if let stumm = modell.stumm[r] {
+            let symbol = r == .ausgabe ? (stumm ? "speaker.slash" : "speaker.wave.2") : (stumm ? "mic.slash" : "mic")
+            Button { modell.stummUmschalten(r) } label: {
+                Image(systemName: symbol)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(stumm ? Stil.papier : Stil.tinte)
+                    .frame(width: 20, height: 20)
+                    .background(stumm ? Stil.tinte : .clear)
+                    .overlay(Rectangle().strokeBorder(stumm ? .clear : Stil.linie))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(stumm ? "Ton an" : "Stumm")
+        }
+    }
+
+    /// Flache Zeile: für das Mikrofon und für Ausgaben ohne regelbare Lautstärke.
+    private func geraet(_ r: Richtung) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            kopf { wahl(r) } wert: { modell.laut[r].map(prozent) ?? "–" }
             HStack(spacing: 8) {
-                if let laut {
-                    Balken(wert: laut, titel: r == .ausgabe ? "Lautstärke" : "Eingangslautstärke", leise: stumm == true) {
+                if let laut = modell.laut[r] {
+                    Balken(wert: laut, titel: r == .ausgabe ? "Lautstärke" : "Eingangslautstärke", leise: modell.stumm[r] == true) {
                         modell.setzeLaut(r, $0)
                     }
                 } else {
                     Stil.linie.frame(height: 1).frame(maxWidth: .infinity, minHeight: 20)
                 }
-                if let stumm {
-                    Button { modell.stummUmschalten(r) } label: {
-                        Image(systemName: stumm ? stummSymbol : symbol)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(stumm ? Stil.papier : Stil.tinte)
-                            .frame(width: 20, height: 20)
-                            .background(stumm ? Stil.tinte : .clear)
-                            .overlay(Rectangle().strokeBorder(stumm ? .clear : Stil.linie))
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(stumm ? "Ton an" : "Stumm")
-                }
+                stummKnopf(r)
             }
         }
     }

@@ -45,6 +45,7 @@ The app's interface and the code comments are in German.
 - `DDC.swift` builds and checks the DDC packets. It is pure logic and covered by `./build.sh pruefen`.
 - `Bildschirme.swift` finds the displays and matches each one to its DDC channel.
 - `Ton.swift` handles audio devices through Core Audio, and `Tasten.swift` handles the keys.
+- `Knopf.swift` is the rotary knob: turn it, scroll over it or click the scale. `Modell3D/knopf.py` renders it in Blender. The images are included, so you only need Blender to change the knob.
 
 There are no dependencies and no Xcode project. Pegel makes no network connections and never opens the microphone.
 
