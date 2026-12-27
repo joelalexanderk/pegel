@@ -1,9 +1,11 @@
-"""Pegel-Symbol: drei Fader wie am Mischpult, der höchste Knopf in Orange.
+"""Pegel-Symbol: der Drehknopf aus Blender (Logo/knopf-gross.png, siehe Modell3D/knopf.py), Strich in Orange.
+Das Menüleisten-Zeichen bleibt: drei Fader wie am Mischpult.
 Erzeugt Logo/*.svg und Ressourcen/Pegel.icns:  python3 Logo/logo.py
 Braucht chrome-headless-shell im PATH oder den Pfad zu einem Chrome in der Variable CHROME.
 """
 import math
 import os
+import pathlib
 import shutil
 import subprocess
 import tempfile
@@ -41,25 +43,34 @@ def squircle(mitte=512, a=412, n=5, schritte=720):
 
 
 def symbol(klein=False):
+    """Der Drehknopf aus Blender auf der Papierkachel, Strich in Orange wie beim Drehen in der App.
+    Klein (bis 64 px): grösserer Knopf, dicker Strich, keine Skala."""
     form = squircle()
-    anteil = 0.72 if klein else 0.62
+    r = 318 if klein else 236                       # Knopfradius in px
+    kante = r * 100 / 34                            # Bildkante zu Radius wie in Modell3D/knopf.py
+    grad = lambda anteil: (anteil - 0.5) * 270
+    skala = "" if klein else "".join(
+        f'<rect x="{512 - 5}" y="{512 - (344 if i % 10 == 0 else 330)}" width="10" height="{58 if i % 10 == 0 else 38}" '
+        f'fill="{TINTE}" transform="rotate({grad(i / 20):.1f} 512 512)"/>' for i in range(21))
+    breit, innen, aussen = (84, 0.14, 0.80) if klein else (22, 0.27, 0.68)
+    strich = (f'<rect x="{512 - breit / 2}" y="{512 - r * aussen:.1f}" width="{breit}" height="{r * (aussen - innen):.1f}" '
+              f'fill="{ORANGE}" transform="rotate({grad(0.7):.1f} 512 512)"/>')
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">'
         '<defs><filter id="s" x="-10%" y="-10%" width="120%" height="125%">'
-        '<feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity="0.22"/></filter></defs>'
+        '<feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity="0.22"/></filter>'
+        f'<clipPath id="k"><path d="{form}"/></clipPath></defs>'
         f'<path d="{form}" fill="{PAPIER}" filter="url(#s)"/>'
         f'<path d="{form}" fill="none" stroke="{LINIE}" stroke-width="3"/>'
-        f'{zeichen(512, 512, 824 * anteil, klein)}</svg>'
+        f'<image href="knopf-gross.png" x="{512 - kante / 2:.1f}" y="{512 - kante / 2:.1f}" width="{kante:.1f}" height="{kante:.1f}" clip-path="url(#k)"/>'
+        f'{skala}{strich}</svg>'
     )
 
 
 def png(svg, ziel):
-    with tempfile.NamedTemporaryFile("w", suffix=".svg", delete=False) as f:
-        f.write(svg)
     subprocess.run([CHROME, "--headless=new", "--hide-scrollbars", "--force-device-scale-factor=1",
-                    "--default-background-color=00000000", "--window-size=1024,1024",
-                    f"--screenshot={ziel}", f"file://{f.name}"], check=True, capture_output=True)
-    os.unlink(f.name)
+                    "--default-background-color=00000000", "--window-size=1024,1024", "--allow-file-access-from-files",
+                    f"--screenshot={ziel}", pathlib.Path(svg).as_uri()], check=True, capture_output=True)
 
 
 if __name__ == "__main__":
@@ -71,8 +82,8 @@ if __name__ == "__main__":
 
     arbeit = tempfile.mkdtemp()
     gross, klein = os.path.join(arbeit, "gross.png"), os.path.join(arbeit, "klein.png")
-    png(symbol(False), gross)
-    png(symbol(True), klein)
+    png(os.path.join(HIER, "pegel-symbol.svg"), gross)
+    png(os.path.join(HIER, "pegel-symbol-klein.svg"), klein)
     satz = os.path.join(arbeit, "Pegel.iconset")
     os.mkdir(satz)
     for punkte in (16, 32, 128, 256, 512):

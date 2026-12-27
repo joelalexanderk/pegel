@@ -1,6 +1,7 @@
 """Baut den Drehknopf für Pegel in Blender und rendert ihn mit Cycles.
 
     blender -b --python-exit-code 1 -P Modell3D/knopf.py        schreibt Ressourcen/knopf-tinte.png und knopf-papier.png
+    blender -b --python-exit-code 1 -P Modell3D/knopf.py -- symbol     schreibt Logo/knopf-gross.png für das App-Symbol
 
 Das Licht steht still, nur der Knopf dreht. Der Körper sieht darum nach jeder Rille wieder gleich aus: BILDER Bilder über
 eine Rille genügen für jede Stellung. Strich und Skala zeichnet die App (Quellen/Knopf.swift).
@@ -187,6 +188,17 @@ def streifen(art):
     speichern(np.concatenate(teile, axis=1), os.path.join(os.path.dirname(HIER), "Ressourcen", f"knopf-{art}.png"))
 
 
+def symbol():
+    """Ein Knopf in Tinte, gross genug für das App-Symbol. Den Rest setzt Logo/logo.py."""
+    buehne("tinte", PUNKT / RADIUS)
+    ziel = os.path.join(os.path.dirname(HIER), "Logo", "knopf-gross.png")
+    rendern(ziel, 1024, 512)
+    speichern(schatten(laden(ziel)), ziel)
+
+
 if __name__ == "__main__":
-    for art in STOFFE:
-        streifen(art)
+    if "symbol" in sys.argv:
+        symbol()
+    else:
+        for art in STOFFE:
+            streifen(art)
